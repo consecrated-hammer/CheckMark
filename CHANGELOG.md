@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-23
+
+- **Marked as current.** CheckMark is ready for Retail 12.1.7, so WoW stops calling it out of date. Consider that box ticked.
+
 ## [1.5.2] - 2026-11-16
 
 - A pin that looks like a pin: marking cards now use a pushpin for saved markers, gold when pinned and muted when not. The separate tick still means you clicked to mark.

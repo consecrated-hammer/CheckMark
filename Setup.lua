@@ -149,6 +149,9 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.5.3", date = "2026-12-23", items = {
+        { title = "Marked as current", text = "CheckMark is ready for Retail 12.1.7, so WoW stops calling it out of date. Consider that box ticked.", client = "retail", kind = "improved" },
+    } },
     { version = "1.5.2", date = "2026-11-16", items = {
         { title = "A pin that looks like a pin", text = "Marking cards now use a pushpin, gold when pinned and muted when not. The separate tick still means you clicked to mark.", kind = "improved" },
     } },
