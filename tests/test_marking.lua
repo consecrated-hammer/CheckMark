@@ -594,7 +594,12 @@ for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
     first = "Player-Thornwyn-Realm"
     W:Open("left"); for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
     flush(); local lumi = party.party2; party.party2 = nil
-    W:RosterChanged(); flush(); equal(W:IsShown(), false, "no choice left, so it closes"); party.party2 = lumi
+    W:RosterChanged(); flush(); equal(W:IsShown(), true, "one person to pick still waits")
+    strip("Thornwyn").scripts.OnClick(); flush(); equal(W:IsShown(), false, "until you click them")
+    W:Open("nobody"); for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
+    local offer = _G.Buffsmith.Innervate.Offer; _G.Buffsmith.Innervate.Offer = function() end
+    W:RosterChanged(); flush(); equal(W:IsShown(), false, "nobody left to pick, so it closes")
+    _G.Buffsmith.Innervate.Offer = offer; party.party2 = lumi
     W:Open("again")
     strip("Lumi").scripts.OnClick()
     equal(first, "Player-Lumi-Realm", "one click chooses"); equal(strip("Lumi").offer.first, true, "and shows it")

@@ -77,10 +77,12 @@ function MarkWindow:ChooseInnervate(slot)
     self:Settle()
 end
 
--- There's a choice of Innervate and it hasn't been made. The window stays open
--- until it is, or until you close it.
+-- Someone can be given Innervate and you haven't clicked it yet. The window
+-- stays open until you do or you close it, even with only one person to pick,
+-- because the strips come after the cards when you click left to right, top
+-- to bottom.
 function MarkWindow:AwaitingInnervate()
-    return (self.innervateOffers or 0) > 1 and not self.innervateChosen
+    return (self.innervateOffers or 0) > 0 and not self.innervateChosen
 end
 
 -- The choice was made, or went away because people left: close as usual, with
