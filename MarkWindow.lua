@@ -74,6 +74,20 @@ function MarkWindow:ChooseInnervate(slot)
     end
     self.innervateChosen = true
     self:Refresh()
+    self:Settle()
+end
+
+-- There's a choice of Innervate and it hasn't been made. The window stays open
+-- until it is, or until you close it.
+function MarkWindow:AwaitingInnervate()
+    return (self.innervateOffers or 0) > 1 and not self.innervateChosen
+end
+
+-- The choice was made, or went away because people left: close as usual, with
+-- a fresh timer if the last one ran out while waiting.
+function MarkWindow:Settle()
+    if self:AwaitingInnervate() then return end
+    if self.timedOut then self:StartTimeout() end
     self:CloseWhenDone()
 end
 
@@ -327,7 +341,8 @@ function MarkWindow:Create()
     if RegisterStateDriver then RegisterStateDriver(win, "combat", "[combat] on; off") end
     win:SetScript("OnHide", function()
         if picker then picker:Hide() end
-        if not MarkWindow.closing and not MarkWindow.test and not MarkWindow:AllClicked() then
+        if not MarkWindow.closing and not MarkWindow.test
+            and (MarkWindow:AwaitingInnervate() or not MarkWindow:AllClicked()) then
             MarkWindow.interrupted = true
         end
         MarkWindow.closing = nil
@@ -371,7 +386,10 @@ function MarkWindow:Create()
     local innervate = buffsmith()
     if innervate and innervate.OnChange then
         innervate:OnChange(function()
-            if MarkWindow:IsShown() and not MarkWindow.test and not inCombat() then MarkWindow:Refresh() end
+            if MarkWindow:IsShown() and not MarkWindow.test and not inCombat() then
+                MarkWindow:Refresh()
+                MarkWindow:Settle()
+            end
         end)
     end
 
@@ -393,7 +411,7 @@ function MarkWindow:Create()
     link:SetPoint("LEFT", profile, "RIGHT", 10, 0)
 
     self.window = win
-    self.parts = { quip = quip, status = status, cards = cards, hint = hint, profile = profile, link = link }
+    self.parts = { quip = quip, status = status, cards = cards, hint = hint, later = later, profile = profile, link = link }
     self:Place()
     return win
 end
@@ -461,26 +479,41 @@ function MarkWindow:Refresh()
         end
     end
     parts.quip:SetText(self.quip or "")
-    local other = ns.Share and ns.Share:OtherMarker()
-    if self.test then
-        parts.status:SetText("A sample party. These cards can't mark anyone.")
-    elseif other then
-        parts.status:SetText(other.name .. "'s marked this party.")
-    else
-        parts.status:SetText("")
-    end
+    self:RefreshStatus()
     local active = ns.HammerCore.Profiles.enabled and ns.HammerCore.Profiles:Active()
     parts.profile:SetText(active and (active .. " profile ·") or "")
     self.window:SetSize(math.max(MIN_WIDTH, width + PAD * 2), HEADER + 64 + height + 76)
     self.window:SetScale(self.SIZES[ns.db.remind_window_size] or 1)
 end
 
+function MarkWindow:RefreshStatus()
+    local parts = self.parts
+    local done = self:AllClicked()
+    parts.later:SetText(done and "Done" or "Later")
+    local other = ns.Share and ns.Share:OtherMarker()
+    if self:AwaitingInnervate() and (done or self.timedOut) then
+        parts.status:SetText("Pick who gets Innervate, or click " .. (done and "Done." or "Later."))
+    elseif self.test then
+        parts.status:SetText("A sample party. These cards can't mark anyone.")
+    elseif other then
+        parts.status:SetText(other.name .. "'s marked this party.")
+    else
+        parts.status:SetText("")
+    end
+end
+
 function MarkWindow:StartTimeout()
-    self.token = self.token + 1
+    self.token, self.timedOut = self.token + 1, false
     local token = self.token
     if ns.db.remind_timeout and C_Timer and C_Timer.After then
         C_Timer.After(tonumber(ns.db.remind_timeout_seconds) or 20, function()
-            if MarkWindow.token == token and MarkWindow:IsShown() then MarkWindow:Close() end
+            if MarkWindow.token ~= token or not MarkWindow:IsShown() then return end
+            if MarkWindow:AwaitingInnervate() then
+                MarkWindow.timedOut = true
+                MarkWindow:RefreshStatus()
+            else
+                MarkWindow:Close()
+            end
         end)
     end
 end
@@ -490,7 +523,7 @@ function MarkWindow:Open(quip)
     if inCombat() or not (ns.isEligibleGroup and ns.isEligibleGroup()) then return false end
     self:Create()
     self.test, self.interrupted, self.quip = false, false, quip
-    self.innervateChosen = false
+    self.innervateChosen, self.timedOut = false, false
     self.clicked = {}
     self:Refresh()
     if self.window.Raise then self.window:Raise() end
@@ -506,7 +539,7 @@ function MarkWindow:Reopen()
     if not (ns.isEligibleGroup and ns.isEligibleGroup()) then return false end
     self:Create()
     self:Refresh()
-    if self:AllClicked() then return false end
+    if self:AllClicked() and not self:AwaitingInnervate() then return false end
     self.window:Show()
     self:StartTimeout()
     return true
@@ -516,7 +549,7 @@ function MarkWindow:Test(quip)
     if inCombat() then return false end
     self:Create()
     self.test, self.interrupted, self.quip = true, false, quip
-    self.innervateChosen, self.testInnervate = false, nil
+    self.innervateChosen, self.testInnervate, self.timedOut = false, nil, false
     self.clicked = {}
     for _, card in ipairs(self.cards) do
         for _, key in ipairs({ "type1", "unit1", "marker1", "action1", "type2", "unit2", "action2" }) do
@@ -551,17 +584,17 @@ function MarkWindow:Clicked(card, button)
         return
     end
     paintCard(card, slot)
+    self:RefreshStatus()
     self:CloseWhenDone()
 end
 
--- Once everyone's clicked. With a choice of Innervate still untouched it
--- lingers, so marking first doesn't cost you the choice.
+-- Once everyone's clicked and there's no choice of Innervate still to make.
 function MarkWindow:CloseWhenDone()
-    if self:AllClicked() and ns.db.remind_close_done ~= false and C_Timer and C_Timer.After then
+    if self:AllClicked() and not self:AwaitingInnervate() and ns.db.remind_close_done ~= false and C_Timer and C_Timer.After then
         local token = self.token
-        local waiting = (self.innervateOffers or 0) > 1 and not self.innervateChosen
-        C_Timer.After(waiting and 4 or 0.6, function()
-            if MarkWindow.token == token and MarkWindow:IsShown() and MarkWindow:AllClicked() then MarkWindow:Close() end
+        C_Timer.After(0.6, function()
+            if MarkWindow.token == token and MarkWindow:IsShown() and MarkWindow:AllClicked()
+                and not MarkWindow:AwaitingInnervate() then MarkWindow:Close() end
         end)
     end
 end
@@ -591,6 +624,7 @@ function MarkWindow:RosterChanged()
     if not self:IsShown() or self.test or inCombat() then return end
     if not (ns.isEligibleGroup and ns.isEligibleGroup()) then self:Close(); return end
     self:Refresh()
+    self:Settle()
 end
 
 function MarkWindow:OthersMarking()

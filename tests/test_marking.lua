@@ -561,6 +561,7 @@ for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
         Offer = function(_, unit) if unit ~= "player" then return { first = UnitGUID(unit) == first, spell = "Innervate", icon = 1 } end end,
         Choose = function(_, guid) first = guid; return true end,
         OnChange = function(_, fn) changed = fn end } }
+    ns.db.remind_timeout, ns.db.remind_timeout_seconds = true, 20
     W:Open("both")
     local function strip(name) for _, card in ipairs(W.cards) do if card.slot and card.slot.member.first == name then return card.innervate, card end end end
     equal(strip("Kevin"):IsShown(), false, "not for yourself")
@@ -576,13 +577,30 @@ for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
     equal(strip("Lumi").offer.first, false, "and who could be")
     flush()
     for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
-    equal(waited(flush(), 4), true, "lingers while Innervate is unchosen")
-    W:Open("again"); flush()
+    flush()
+    equal(W:IsShown(), true, "stays open while Innervate is unchosen, even past the timer")
+    equal(W.parts.later.text, "Done", "the button says Done once everyone's marked")
+    equal(W.parts.status.text, "Pick who gets Innervate, or click Done.", "and the window says what it's waiting for")
+    W.window:Hide(); equal(W.interrupted, true, "combat doesn't cost you the choice")
+    equal(W:Reopen(), true, "so it comes back"); flush()
+    strip("Lumi").scripts.OnClick(); flush()
+    equal(W:IsShown(), false, "choosing closes it"); first = "Player-Thornwyn-Realm"
+    W:Open("closed by hand"); flush()
+    equal(W:IsShown(), true, "the timer waits with cards unclicked too")
+    equal(W.parts.status.text, "Pick who gets Innervate, or click Later.", "and says so")
+    W.parts.later.scripts.OnClick(); equal(W:IsShown(), false, "Later closes it")
+    W:Open("timer"); flush(); strip("Lumi").scripts.OnClick()
+    equal(waited(flush(), 20), true, "choosing after the timer starts it again"); equal(W:IsShown(), false, "and it runs out")
+    first = "Player-Thornwyn-Realm"
+    W:Open("left"); for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
+    flush(); local lumi = party.party2; party.party2 = nil
+    W:RosterChanged(); flush(); equal(W:IsShown(), false, "no choice left, so it closes"); party.party2 = lumi
+    W:Open("again")
     strip("Lumi").scripts.OnClick()
     equal(first, "Player-Lumi-Realm", "one click chooses"); equal(strip("Lumi").offer.first, true, "and shows it")
     equal(W:IsShown(), true, "still open for marking")
     for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
-    equal(waited(flush(), 4), false, "closes promptly once chosen"); equal(W:IsShown(), false, "closed")
+    flush(); equal(W:IsShown(), false, "closed")
     W:Open("talents"); first = "Player-Thornwyn-Realm"; changed()
     equal(strip("Thornwyn").offer.first, true, "follows Buffsmith's changes")
     W:Close(); W:Test("sample")
