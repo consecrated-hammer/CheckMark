@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-26
+
 - **Two jobs, one popup.** Druids with Buffsmith 1.19.0 can choose who gets Innervate first right under the marking cards. The window waits until you pick or close it. Your healer will pretend not to be watching.
 
 ## [1.5.3] - 2026-12-23
