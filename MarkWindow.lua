@@ -77,12 +77,10 @@ function MarkWindow:ChooseInnervate(slot)
     self:Settle()
 end
 
--- Someone can be given Innervate and you haven't clicked it yet. The window
--- stays open until you do or you close it, even with only one person to pick,
--- because the strips come after the cards when you click left to right, top
--- to bottom.
+-- There's a choice of Innervate and it hasn't been made. The window stays open
+-- until it is, or until you close it.
 function MarkWindow:AwaitingInnervate()
-    return (self.innervateOffers or 0) > 0 and not self.innervateChosen
+    return (self.innervateOffers or 0) > 1 and not self.innervateChosen
 end
 
 -- The choice was made, or went away because people left: close as usual, with
@@ -453,7 +451,7 @@ function MarkWindow:Refresh()
     self.plan = ns.Assign.Plan(members)
     local count = math.min(MAX, #self.plan)
     local width = count * CARD_W + math.max(0, count - 1) * GAP
-    local offers = 0
+    local offers, only = 0, nil
     for index, card in ipairs(self.cards) do
         local slot = self.plan[index]
         if slot and index <= count then
@@ -461,7 +459,7 @@ function MarkWindow:Refresh()
             card:SetPoint("TOPLEFT", parts.cards, "TOPLEFT", (index - 1) * (CARD_W + GAP), 0)
             paintCard(card, slot)
             local offer = self:InnervateOffer(slot)
-            if offer then offers = offers + 1 end
+            if offer then offers, only = offers + 1, slot.member.label end
             paintInnervate(card.innervate, offer)
             card:Show()
         else
@@ -471,6 +469,7 @@ function MarkWindow:Refresh()
         end
     end
     self.innervateOffers = offers
+    self.onlyInnervate = offers == 1 and only or nil
     local height = CARD_H + (offers > 0 and INNERVATE_GAP + INNERVATE_H or 0)
     parts.cards:SetSize(math.max(1, width), height)
     if not self.test then
@@ -499,6 +498,9 @@ function MarkWindow:RefreshStatus()
         parts.status:SetText("A sample party. These cards can't mark anyone.")
     elseif other then
         parts.status:SetText(other.name .. "'s marked this party.")
+    elseif self.onlyInnervate then
+        -- Nothing to pick, so the window won't wait. Say who it goes to.
+        parts.status:SetText("Innervate is set to " .. self.onlyInnervate .. ", your only target.")
     else
         parts.status:SetText("")
     end
