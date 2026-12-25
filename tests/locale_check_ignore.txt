@@ -1,0 +1,3 @@
+Options/Markers.lua "party picks"  our own wording, set a few lines above
+Options/Markers.lua "tank and healer"  our own wording, set a few lines above
+Options/Markers.lua "learned people"  our own wording, set a few lines above

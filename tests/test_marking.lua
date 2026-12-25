@@ -544,4 +544,44 @@ for _,toc in ipairs({"CheckMark.toc","CheckMark_Camelot.toc"})do
 end
 io.write("Pinned join reminders: "..pinnedChecks.." checks passed\n")
 
+-- Innervate from Buffsmith, in the same window --------------------------------
+for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
+    local ns = loadAddon(toc, { schema = 2 })
+    local W = ns.MarkWindow
+    party.party1 = { name = "Thornwyn", realm = "Realm" }
+    party.party2 = { name = "Lumi", realm = "Realm" }
+    _G.Buffsmith = nil
+    W:Open("plain")
+    local plain = W.window.height or select(2, W.window:GetSize())
+    for _, card in ipairs(W.cards) do equal(card.innervate:IsShown() and true or false, false, "nothing extra without Buffsmith") end
+    W:Close(); W.window = nil; W.cards = {}
+
+    local first, changed = "Player-Thornwyn-Realm", nil
+    _G.Buffsmith = { Innervate = { ICON = 1, slots = {},
+        Offer = function(_, unit) if unit ~= "player" then return { first = UnitGUID(unit) == first, spell = "Innervate", icon = 1 } end end,
+        Choose = function(_, guid) first = guid; return true end,
+        OnChange = function(_, fn) changed = fn end } }
+    W:Open("both")
+    local function strip(name) for _, card in ipairs(W.cards) do if card.slot and card.slot.member.first == name then return card.innervate, card end end end
+    equal(strip("Kevin"):IsShown(), false, "not for yourself")
+    equal(strip("Thornwyn").offer.first, true, "shows who's first")
+    equal(strip("Lumi").offer.first, false, "and who could be")
+    flush()
+    for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
+    equal(waited(flush(), 4), true, "lingers while Innervate is unchosen")
+    W:Open("again"); flush()
+    strip("Lumi").scripts.OnClick()
+    equal(first, "Player-Lumi-Realm", "one click chooses"); equal(strip("Lumi").offer.first, true, "and shows it")
+    equal(W:IsShown(), true, "still open for marking")
+    for _, card in ipairs(W.cards) do if card.slot then W:Clicked(card, "LeftButton") end end
+    equal(waited(flush(), 4), false, "closes promptly once chosen"); equal(W:IsShown(), false, "closed")
+    W:Open("talents"); first = "Player-Thornwyn-Realm"; changed()
+    equal(strip("Thornwyn").offer.first, true, "follows Buffsmith's changes")
+    W:Close(); W:Test("sample")
+    equal(strip("Seliora").offer.first, true, "sample healer first")
+    strip("Tamsin").scripts.OnClick(); equal(strip("Tamsin").offer.first, true, "sample can be tried")
+    equal(first, "Player-Thornwyn-Realm", "without touching the real choice")
+    W:Close(); _G.Buffsmith = nil
+end
+
 io.write("marking tests passed\n")

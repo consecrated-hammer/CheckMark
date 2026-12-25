@@ -17,6 +17,7 @@ CheckMark puts a raid marker on each party member so you can spot them at a glan
 ## What it does
 
 - **Mark party window.** When your party forms or someone joins, a window shows a big card for each member with their marker. Click a card to mark them, right-click to clear, click the icon to pick another marker, or pin them. It waits a couple of seconds after people join and a few after combat, so you can loot first.
+- **Innervate, too.** Druids with Buffsmith choose who gets Innervate first under the cards in the same window. Switch it off with **Choose in CheckMark** on Buffsmith's Innervate tab.
 - **Markers follow people.** Pin someone to a marker and they keep it whatever the party order or leader. Battle.net friends are matched by BattleTag, so they keep it on every character.
 - **It learns.** CheckMark remembers the markers you give people. Party members running CheckMark share who they marked with what, so a regular crew stays consistent.
 - **Who goes first.** Your manual picks for this party come first. Pinned people and role markers (Tank = Skull, Healer = Diamond) follow in the order you choose, then learned assignments when pinned people are included, then fill order.

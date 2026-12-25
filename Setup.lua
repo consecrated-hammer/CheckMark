@@ -149,6 +149,9 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.6.0", date = "2026-12-26", items = {
+        { title = "Two jobs, one popup", text = "Druids with Buffsmith 1.19.0 can choose who gets Innervate first right under the marking cards. Your healer will pretend not to be watching.", page = "Reminder", tab = "Marking window", kind = "new" },
+    } },
     { version = "1.5.3", date = "2026-12-23", items = {
         { title = "Marked as current", text = "CheckMark is ready for Retail 12.1.7, so WoW stops calling it out of date. Consider that box ticked.", client = "retail", kind = "improved" },
     } },

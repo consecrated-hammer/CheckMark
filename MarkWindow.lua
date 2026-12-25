@@ -16,6 +16,7 @@ ns.MarkWindow = MarkWindow
 local MAX = 5
 local CARD_W, CARD_H, GAP, PAD, HEADER = 100, 132, 8, 16, 36
 local MIN_WIDTH = 440
+local INNERVATE_H, INNERVATE_GAP = 24, 6
 MarkWindow.SIZES = { SMALL = 0.85, MEDIUM = 1, LARGE = 1.2 }
 MarkWindow.SIZE_VALUES = { "SMALL", "MEDIUM", "LARGE" }
 MarkWindow.SIZE_LABELS = { "Small", "Medium", "Large" }
@@ -38,6 +39,84 @@ local function sampleMembers()
 end
 
 MarkWindow.SampleMembers = sampleMembers
+
+-- Innervate ------------------------------------------------------------------------
+-- Druids with Buffsmith choose who gets Innervate first in this window too, so
+-- a new party only means one popup. Buffsmith decides who it can go to and
+-- owns the setting. Without it, none of this shows.
+
+local function buffsmith()
+    local innervate = _G.Buffsmith and _G.Buffsmith.Innervate
+    return innervate and innervate.Offer and innervate.Choose and innervate or nil
+end
+
+function MarkWindow:InnervateOffer(slot)
+    local innervate = buffsmith()
+    if not innervate then return nil end
+    if self.test then
+        -- Only druids who'd get this in a real party see it in the sample.
+        if not innervate.slots or slot.member.role == "TANK" then return nil end
+        local spell, icon = "Innervate", innervate.ICON
+        return { first = slot.member.first == (self.testInnervate or "Seliora"), spell = spell, icon = icon }
+    end
+    local ok, offer = pcall(innervate.Offer, innervate, slot.member.unit)
+    return ok and offer or nil
+end
+
+function MarkWindow:ChooseInnervate(slot)
+    if not slot or inCombat() then return end
+    if self.test then
+        self.testInnervate = slot.member.first
+    else
+        local innervate = buffsmith()
+        if not innervate or not innervate:Choose(slot.member.guid) then return end
+    end
+    self.innervateChosen = true
+    self:Refresh()
+    self:CloseWhenDone()
+end
+
+local function makeInnervate(parent, card)
+    local T, UI = ns.HammerCore.Theme, ns.HammerCore.UI
+    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    button:SetSize(CARD_W, INNERVATE_H)
+    button:SetPoint("TOP", card, "BOTTOM", 0, -INNERVATE_GAP)
+    T.Surface(button, "rail", "edge")
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetSize(16, 16)
+    button.icon:SetPoint("LEFT", 5, 0)
+    button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    button.label = UI.FontString(button, "GameFontHighlightSmall", "muted")
+    button.label:SetPoint("LEFT", button.icon, "RIGHT", 5, 0)
+    button.label:SetPoint("RIGHT", -4, 0)
+    button.label:SetJustifyH("LEFT")
+    if button.label.SetWordWrap then button.label:SetWordWrap(false) end
+    button:SetScript("OnClick", function() MarkWindow:ChooseInnervate(card.slot) end)
+    button:SetScript("OnEnter", function()
+        local offer, slot = button.offer, card.slot
+        if not (offer and slot) then return end
+        GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(offer.spell)
+        GameTooltip:AddLine(offer.first and (slot.member.label .. " gets the first Innervate icon and your Innervate key.")
+            or ("Click: give " .. slot.member.label .. " the first Innervate icon and your Innervate key."), 0.85, 0.85, 0.85, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return button
+end
+
+local function paintInnervate(button, offer)
+    local T = ns.HammerCore.Theme
+    button.offer = offer
+    button:SetShown(offer ~= nil)
+    if not offer then return end
+    button.icon:SetTexture(offer.icon)
+    button.icon:SetDesaturated(not offer.first)
+    button.icon:SetAlpha(offer.first and 1 or 0.6)
+    button.label:SetText(offer.spell)
+    button.label:SetTextColor(T.Unpack(offer.first and "text" or "muted"))
+    if button.SetBackdropBorderColor then button:SetBackdropBorderColor(T.Unpack(offer.first and "accent" or "edge")) end
+end
 
 -- Card -----------------------------------------------------------------------------
 
@@ -264,7 +343,18 @@ function MarkWindow:Create()
 
     local cards = CreateFrame("Frame", nil, win)
     cards:SetPoint("TOP", 0, -(HEADER + 64))
-    for index = 1, MAX do self.cards[index] = makeCard(cards, index) end
+    for index = 1, MAX do
+        local card = makeCard(cards, index)
+        card.innervate = makeInnervate(cards, card)
+        self.cards[index] = card
+    end
+    -- Buffsmith reads talents after people join, which can change who's first.
+    local innervate = buffsmith()
+    if innervate and innervate.OnChange then
+        innervate:OnChange(function()
+            if MarkWindow:IsShown() and not MarkWindow.test and not inCombat() then MarkWindow:Refresh() end
+        end)
+    end
 
     local hint = UI.FontString(win, "GameFontHighlightSmall", "muted")
     hint:SetPoint("TOP", cards, "BOTTOM", 0, -10)
@@ -324,19 +414,26 @@ function MarkWindow:Refresh()
     self.plan = ns.Assign.Plan(members)
     local count = math.min(MAX, #self.plan)
     local width = count * CARD_W + math.max(0, count - 1) * GAP
-    parts.cards:SetSize(math.max(1, width), CARD_H)
+    local offers = 0
     for index, card in ipairs(self.cards) do
         local slot = self.plan[index]
         if slot and index <= count then
             card:ClearAllPoints()
             card:SetPoint("TOPLEFT", parts.cards, "TOPLEFT", (index - 1) * (CARD_W + GAP), 0)
             paintCard(card, slot)
+            local offer = self:InnervateOffer(slot)
+            if offer then offers = offers + 1 end
+            paintInnervate(card.innervate, offer)
             card:Show()
         else
             card.slot = nil
+            paintInnervate(card.innervate, nil)
             card:Hide()
         end
     end
+    self.innervateOffers = offers
+    local height = CARD_H + (offers > 0 and INNERVATE_GAP + INNERVATE_H or 0)
+    parts.cards:SetSize(math.max(1, width), height)
     if not self.test then
         if not inCombat() then
             local bound = {}
@@ -355,7 +452,7 @@ function MarkWindow:Refresh()
     end
     local active = ns.HammerCore.Profiles.enabled and ns.HammerCore.Profiles:Active()
     parts.profile:SetText(active and (active .. " profile ·") or "")
-    self.window:SetSize(math.max(MIN_WIDTH, width + PAD * 2), HEADER + 64 + CARD_H + 76)
+    self.window:SetSize(math.max(MIN_WIDTH, width + PAD * 2), HEADER + 64 + height + 76)
     self.window:SetScale(self.SIZES[ns.db.remind_window_size] or 1)
 end
 
@@ -374,6 +471,7 @@ function MarkWindow:Open(quip)
     if inCombat() or not (ns.isEligibleGroup and ns.isEligibleGroup()) then return false end
     self:Create()
     self.test, self.interrupted, self.quip = false, false, quip
+    self.innervateChosen = false
     self.clicked = {}
     self:Refresh()
     if self.window.Raise then self.window:Raise() end
@@ -399,6 +497,7 @@ function MarkWindow:Test(quip)
     if inCombat() then return false end
     self:Create()
     self.test, self.interrupted, self.quip = true, false, quip
+    self.innervateChosen, self.testInnervate = false, nil
     self.clicked = {}
     for _, card in ipairs(self.cards) do
         for _, key in ipairs({ "type1", "unit1", "marker1", "action1", "type2", "unit2", "action2" }) do
@@ -433,9 +532,16 @@ function MarkWindow:Clicked(card, button)
         return
     end
     paintCard(card, slot)
+    self:CloseWhenDone()
+end
+
+-- Once everyone's clicked. With a choice of Innervate still untouched it
+-- lingers, so marking first doesn't cost you the choice.
+function MarkWindow:CloseWhenDone()
     if self:AllClicked() and ns.db.remind_close_done ~= false and C_Timer and C_Timer.After then
         local token = self.token
-        C_Timer.After(0.6, function()
+        local waiting = (self.innervateOffers or 0) > 1 and not self.innervateChosen
+        C_Timer.After(waiting and 4 or 0.6, function()
             if MarkWindow.token == token and MarkWindow:IsShown() and MarkWindow:AllClicked() then MarkWindow:Close() end
         end)
     end

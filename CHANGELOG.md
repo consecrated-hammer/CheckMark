@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Two jobs, one popup.** Druids with Buffsmith 1.19.0 can choose who gets Innervate first right under the marking cards. Your healer will pretend not to be watching.
+
 ## [1.5.3] - 2026-12-23
 
 - **Marked as current.** CheckMark is ready for Retail 12.1.7, so WoW stops calling it out of date. Consider that box ticked.
