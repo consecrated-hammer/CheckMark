@@ -2,7 +2,7 @@
 ## Title: CheckMark
 ## Author: consecrated-hammer
 ## Version: 1.6.0
-## X-ReleaseDate: 2026-12-23
+## X-ReleaseDate: 2026-12-26
 ## Notes: Raid markers on your party, one click each, for 2-5 player parties.
 ## X-Curse-Project-ID: 1673005
 ## X-Website: https://github.com/consecrated-hammer/CheckMark
