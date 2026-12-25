@@ -557,13 +557,21 @@ for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
     W:Close(); W.window = nil; W.cards = {}
 
     local first, changed = "Player-Thornwyn-Realm", nil
-    _G.Buffsmith = { Innervate = { ICON = 1, slots = {},
+    _G.Buffsmith = { Innervate = { ICON = 1, slots = {}, COMMAND = "INNERVATE",
         Offer = function(_, unit) if unit ~= "player" then return { first = UnitGUID(unit) == first, spell = "Innervate", icon = 1 } end end,
         Choose = function(_, guid) first = guid; return true end,
         OnChange = function(_, fn) changed = fn end } }
     W:Open("both")
     local function strip(name) for _, card in ipairs(W.cards) do if card.slot and card.slot.member.first == name then return card.innervate, card end end end
     equal(strip("Kevin"):IsShown(), false, "not for yourself")
+    local oldKey, oldText = GetBindingKey, GetBindingText
+    GetBindingKey, GetBindingText = function() end, nil
+    equal(W:InnervateHint("Lumi", true), "Lumi is first in line for your Innervate.", "no key, chosen")
+    equal(W:InnervateHint("Lumi", false), "Click to put Lumi first in line for your Innervate.", "no key, not chosen")
+    GetBindingKey = function(command) return command == "INNERVATE" and "F" or nil end
+    equal(W:InnervateHint("Lumi", true), "Press F to cast it on Lumi.", "key, chosen")
+    equal(W:InnervateHint("Lumi", false), "Click to make F cast it on Lumi.", "key, not chosen")
+    GetBindingKey, GetBindingText = oldKey, oldText
     equal(strip("Thornwyn").offer.first, true, "shows who's first")
     equal(strip("Lumi").offer.first, false, "and who could be")
     flush()

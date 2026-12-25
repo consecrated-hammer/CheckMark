@@ -17,6 +17,7 @@ local MAX = 5
 local CARD_W, CARD_H, GAP, PAD, HEADER = 100, 132, 8, 16, 36
 local MIN_WIDTH = 440
 local INNERVATE_H, INNERVATE_GAP = 24, 6
+local BUFFSMITH_LOGO = "Interface\\AddOns\\Buffsmith\\Textures\\BuffsmithLogo"
 MarkWindow.SIZES = { SMALL = 0.85, MEDIUM = 1, LARGE = 1.2 }
 MarkWindow.SIZE_VALUES = { "SMALL", "MEDIUM", "LARGE" }
 MarkWindow.SIZE_LABELS = { "Small", "Medium", "Large" }
@@ -76,6 +77,19 @@ function MarkWindow:ChooseInnervate(slot)
     self:CloseWhenDone()
 end
 
+-- Says who your Innervate goes to, naming the key when one is set.
+function MarkWindow:InnervateHint(name, first)
+    local innervate = buffsmith()
+    local key = innervate and innervate.COMMAND and GetBindingKey and GetBindingKey(innervate.COMMAND)
+    key = key and (GetBindingText and GetBindingText(key, "KEY_") or key)
+    if key then
+        return first and ("Press " .. key .. " to cast it on " .. name .. ".")
+            or ("Click to make " .. key .. " cast it on " .. name .. ".")
+    end
+    return first and (name .. " is first in line for your Innervate.")
+        or ("Click to put " .. name .. " first in line for your Innervate.")
+end
+
 local function makeInnervate(parent, card)
     local T, UI = ns.HammerCore.Theme, ns.HammerCore.UI
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -88,7 +102,12 @@ local function makeInnervate(parent, card)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.label = UI.FontString(button, "GameFontHighlightSmall", "muted")
     button.label:SetPoint("LEFT", button.icon, "RIGHT", 5, 0)
-    button.label:SetPoint("RIGHT", -4, 0)
+    -- Buffsmith's logo, so it's clear whose setting this is.
+    button.logo = button:CreateTexture(nil, "ARTWORK")
+    button.logo:SetSize(16, 16)
+    button.logo:SetPoint("RIGHT", -4, 0)
+    button.logo:SetTexture(BUFFSMITH_LOGO)
+    button.label:SetPoint("RIGHT", button.logo, "LEFT", -2, 0)
     button.label:SetJustifyH("LEFT")
     if button.label.SetWordWrap then button.label:SetWordWrap(false) end
     button:SetScript("OnClick", function() MarkWindow:ChooseInnervate(card.slot) end)
@@ -97,8 +116,8 @@ local function makeInnervate(parent, card)
         if not (offer and slot) then return end
         GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
         GameTooltip:SetText(offer.spell)
-        GameTooltip:AddLine(offer.first and (slot.member.label .. " gets the first Innervate icon and your Innervate key.")
-            or ("Click: give " .. slot.member.label .. " the first Innervate icon and your Innervate key."), 0.85, 0.85, 0.85, true)
+        GameTooltip:AddLine(MarkWindow:InnervateHint(slot.member.label, offer.first), 0.85, 0.85, 0.85, true)
+        GameTooltip:AddLine("|T" .. BUFFSMITH_LOGO .. ":14|t From Buffsmith", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
