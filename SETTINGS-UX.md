@@ -51,13 +51,13 @@ scope and destination; nothing is removed from SavedVariables.
 | Visibility | Show: Always/Never or any matching dungeon/delve/world/leader rules | S | Show grid, explicitly per profile | Profile |
 | Visibility | Reset visibility | S | Reset grid visibility preserves position, handle and shared preferences | Profile + manual hide |
 | Visibility (HammerCore) | Show minimap button, Minimap right-click | S | Minimap button section | Shared |
-| Visibility (HammerCore) | Show startup message, Show what's new after updates, Show unread marker, What's new sound | A | Updates section | Shared |
+| Visibility (HammerCore) | Show startup message, Show what's new after updates, Show unread marker, What's new sound, Update reminders | A | Updates section | Shared |
 | Visibility (HammerCore) | Settings search, Show support links | A | Settings window section | Shared |
 | Window header | Window scale, search, live preview, active profile link | S | Retained; profile badge suppressed on shared-only tabs/pages | Shared / action |
 | Profiles > Profiles | Active profile, rename/new/delete/copy, copy groups, new-profile source, per-character selection | S/A | Retained, page moved after everyday settings | Shared profile manager |
 | Profiles > Auto-switch | Mode, ordered rules (profile, instance, group source and size), add/remove/reorder, group/instance/size events, declining/combat behaviour, manual override duration, switch chat | A | Retained; World/Delve/Dungeon defaults unchanged | Shared profile manager |
 | Live preview | Sample members, Open with settings, Keep in front | S | Retained; follows layout/assignment changes | Shared / preview |
-| Reference | What's new/history links, command rows, diagnostic report/debug and About links/quiz | A | Retained; Regulars highlight points directly to its tab | Action |
+| Reference | What's new/history links, command rows, diagnostic report/debug and About links/quiz, More addons cards | A | Retained; Regulars highlight points directly to its tab | Action |
 
 ## Findings and decisions
 

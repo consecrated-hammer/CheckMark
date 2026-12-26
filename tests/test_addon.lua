@@ -25,11 +25,12 @@ local function installClient()
     PlaySound = function() return true end
     C_Timer = { After = function() end }
     UIErrorsFrame = { AddMessage = function() end }
+    C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end, SendAddonMessage = function() return true end }
 end
 
-local function loadAddon(tocName, saved)
+local function loadAddon(tocName, saved, version)
     local camelot = tocName:find("Camelot") and "Camelot" or nil
-    wow.Install({ CheckMark = { Version = "1.1.8-dev1", ["X-CheckMark-Target"] = camelot } })
+    wow.Install({ CheckMark = { Version = version or "1.1.8-dev1", ["X-CheckMark-Target"] = camelot } })
     installClient()
     CheckMarkDB = saved
     local ns = {}
@@ -64,7 +65,8 @@ for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
     local names = {}
     for _, spec in ipairs(HC.Settings.order) do names[#names + 1] = spec.name end
     equal(table.concat(names, ","),
-        "CheckMark,Markers,Reminder,Sounds,Visibility,Profiles,What's new,Commands,Troubleshooting,About", toc .. ": rail order")
+        "CheckMark,Markers,Reminder,Sounds,Visibility,Profiles,What's new,Commands,Troubleshooting,About,More addons", toc .. ": rail order")
+    equal(HC.UpdateReminders.status, "silent: non-stable build", toc .. ": dev builds stay out of update reminders")
     local failures = {}
     for name, err in pairs(HC.Settings.errors) do failures[#failures + 1] = name .. ": " .. err end
     equal(table.concat(failures, "; "), "", toc .. ": every settings page builds")
@@ -319,6 +321,14 @@ do
     party.func()
     equal(ns.MarkWindow:IsShown(), true, "the marking window opens")
     equal(ns.MarkWindow.test, false, "for the real party")
+end
+
+-- A stable copy joins the update reminders, and the setting turns them off.
+for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
+    local HC = loadAddon(toc, {}, "1.7.0").HammerCore
+    equal(HC.UpdateReminders.status, "on: stable releases only", toc .. ": stable builds use update reminders")
+    HC.UpdateReminders:SetEnabled(false)
+    equal(HC.UpdateReminders.status, "off", toc .. ": update reminders can be turned off")
 end
 
 io.write("addon tests passed\n")

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Word gets around.** When someone in your group or guild has a newer CheckMark, you get one chat line about it per login. Prefer blissful ignorance? Turn off Visibility > Updates > Update reminders.
+- **Meet the family.** A new **More addons** page, at the bottom of settings, shows everything else from the same forge. Point at a card to flip it over, click it for the CurseForge link.
+
 ## [1.6.0] - 2026-12-26
 
 - **Two jobs, one popup.** Druids with Buffsmith 1.19.0 can choose who gets Innervate first right under the marking cards. The window waits until you pick or close it. Your healer will pretend not to be watching.
