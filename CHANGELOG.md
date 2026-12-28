@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-28
+
 - **Word gets around.** When someone in your group or guild has a newer CheckMark, you get one chat line about it per login. Prefer blissful ignorance? Turn off Visibility > Updates > Update reminders.
 - **Meet the family.** A new **More addons** page, at the bottom of settings, shows everything else from the same forge. Point at a card to flip it over, click it for the CurseForge link.
+- **Room to breathe.** The buttons for adding friends and party members, under Markers > People, now fit their labels.
 
 ## [1.6.0] - 2026-12-26
 

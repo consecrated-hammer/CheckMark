@@ -149,6 +149,11 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.7.0", date = "2026-12-28", items = {
+        { title = "Word gets around", text = "When someone in your group or guild has a newer CheckMark, you get one chat line about it per login. Prefer blissful ignorance? Turn it off under Visibility > Updates.", kind = "new", page = "Visibility" },
+        { title = "Meet the family", text = "Everything else from the same forge, on one page. Point at a card to flip it over, click it for the CurseForge link.", kind = "new", page = "More addons" },
+        { title = "Room to breathe", text = "The buttons for adding friends and party members now fit their labels.", kind = "fix", page = "Markers", tab = "People" },
+    } },
     { version = "1.6.0", date = "2026-12-26", items = {
         { title = "Two jobs, one popup", text = "Druids with Buffsmith 1.19.0 can choose who gets Innervate first right under the marking cards. The window waits until you pick. Your healer will pretend not to be watching.", page = "Reminder", tab = "Marking window", kind = "new" },
     } },

@@ -395,6 +395,8 @@ local function regulars(panel, y)
             function(value) db[spec[3]] = value end)
     end
 
+    -- Full width: half a row is too narrow for these labels.
+    y = O.Columns(controls, 1, y)
     _, y = O.DynamicDropdown(controls, "Add a Battle.net friend", "Pin a friend's account: they keep the marker on every character.", y,
         function()
             ns.Identity:RefreshFriends()
@@ -437,6 +439,7 @@ local function regulars(panel, y)
             end
             rebuild()
         end)
+    y = O.Columns(controls, 2, y)
     _, y = O.ActionButton(controls, y, "Forget learned", function()
         local count = ns.Assign.LearnedCount()
         if count == 0 then HC.Print("No learned people to forget."); return end
