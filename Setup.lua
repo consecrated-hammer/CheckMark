@@ -149,9 +149,10 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
-    { version = "1.8.0", date = "2026-12-30", items = {
+    { version = "1.8.0", date = "2026-12-31", items = {
         { title = "Top marks for presentation", text = "CheckMark's settings come in twelve themes, from leafy Ivy to gnomish Cog. Pick one from Theme at the bottom of the window, or go Random for a new look every time. The marking window dresses to match.", kind = "new" },
         { title = "Home colours", text = "Your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.", client = "forever", kind = "new" },
+        { title = "Fashionably late for Winter Veil", text = "Settings dress up in snow until 2 January, then your own theme comes back by itself. Bah humbug? Turn off Seasonal themes on Visibility.", kind = "new", page = "Visibility" },
     } },
     { version = "1.7.0", date = "2026-12-28", items = {
         { title = "Word gets around", text = "When someone in your group or guild has a newer CheckMark, you get one chat line about it per login. Prefer blissful ignorance? Turn it off under Visibility > Updates.", kind = "new", page = "Visibility" },
