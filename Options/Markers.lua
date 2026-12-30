@@ -185,12 +185,18 @@ local function fillStrip(panel, y)
             cancel(); render(); changed()
         else cancel() end
     end
-    monitor:SetScript("OnHide", cancel)
-    monitor:SetScript("OnUpdate", function()
-        if not valid() then cancel(); return end
-        feedback()
-        if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then finish() end
-    end)
+    -- Each theme has its own strip and they share the monitor, so a strip takes
+    -- it over when a drag starts on it.
+    local function claim()
+        monitor.hcDragOwner = row
+        monitor:SetScript("OnHide", cancel)
+        monitor:SetScript("OnUpdate", function()
+            if not valid() then cancel(); return end
+            feedback()
+            if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then finish() end
+        end)
+    end
+    claim()
     for index = 1, 8 do
         local button = CreateFrame("Button", nil, row)
         button:SetSize(24, 24)
@@ -201,6 +207,7 @@ local function fillStrip(panel, y)
         button:SetScript("OnDragStart", function()
             cancel()
             if InCombatLockdown() then return end
+            claim()
             drag = { index = index, db = ns.db, order = ns.db.fill_order, profile = HC.Profiles:Active() }
             button:SetAlpha(0.3)
             GameTooltip:Hide()
@@ -488,7 +495,9 @@ local function regulars(panel, y)
         pageBottom = listTop + bottom - 8
         if panel.hcSetBottom then panel.hcSetBottom(pageBottom) end
     end
-    ns.RefreshRegularsSearch = refreshRegulars
+    -- A theme's own copy of this page takes over when it comes back.
+    panel.hcRestore = function() ns.RefreshRegularsSearch = refreshRegulars end
+    panel.hcRestore()
     O.OnRefresh(panel, refreshRegulars)
     refreshRegulars()
     return pageBottom

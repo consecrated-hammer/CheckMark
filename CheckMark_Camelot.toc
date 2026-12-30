@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: CheckMark (WoW Forever)
 ## Author: consecrated-hammer
-## Version: 1.7.0
-## X-ReleaseDate: 2026-12-28
+## Version: 1.8.0
+## X-ReleaseDate: 2026-12-30
 ## Notes: WoW Forever (Camelot) build using CheckMark's Mainline backend.
 ## AllowLoadGameType: camelot
 ## X-Curse-Project-ID: 1673005

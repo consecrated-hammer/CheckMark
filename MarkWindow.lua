@@ -178,11 +178,10 @@ local function cardTooltip(card)
     GameTooltip:Show()
 end
 
-local picker
-
 local function openPicker(card)
     local HC = ns.HammerCore
     local T = HC.Theme
+    local picker = MarkWindow.picker
     if not picker then
         picker = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
         picker:SetSize(170, 8 * 26 + 10)
@@ -190,6 +189,7 @@ local function openPicker(card)
         picker:SetClampedToScreen(true)
         T.Surface(picker, "menu", "menuEdge")
         picker.items = {}
+        MarkWindow.picker = picker
         for marker = 1, 8 do
             local item = CreateFrame("Button", nil, picker, "BackdropTemplate")
             item:SetSize(160, 24)
@@ -325,7 +325,11 @@ end
 -- Window ---------------------------------------------------------------------------
 
 function MarkWindow:Create()
-    if self.window then return self.window end
+    if self.window then
+        -- One kept from another theme may have been moved since.
+        if not self.window:IsShown() then self:Place() end
+        return self.window
+    end
     local HC = ns.HammerCore
     local UI, T = HC.UI, HC.Theme
     local win = CreateFrame("Frame", "CheckMarkMarkWindow", UIParent, "BackdropTemplate,SecureHandlerStateTemplate")
@@ -340,7 +344,7 @@ function MarkWindow:Create()
     win:SetAttribute("_onstate-combat", [[ if newstate == "on" then self:Hide() end ]])
     if RegisterStateDriver then RegisterStateDriver(win, "combat", "[combat] on; off") end
     win:SetScript("OnHide", function()
-        if picker then picker:Hide() end
+        if MarkWindow.picker then MarkWindow.picker:Hide() end
         if not MarkWindow.closing and not MarkWindow.test
             and (MarkWindow:AwaitingInnervate() or not MarkWindow:AllClicked()) then
             MarkWindow.interrupted = true
@@ -352,7 +356,7 @@ function MarkWindow:Create()
     bar:SetPoint("TOPLEFT", 1, -1)
     bar:SetPoint("TOPRIGHT", -1, -1)
     bar:SetHeight(HEADER)
-    T.Fill(bar:CreateTexture(nil, "BACKGROUND"), "header"):SetAllPoints()
+    T.Header(bar)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
     bar:SetScript("OnDragStart", function() if not inCombat() then win:StartMoving() end end)
@@ -384,7 +388,8 @@ function MarkWindow:Create()
     end
     -- Buffsmith reads talents after people join, which can change who's first.
     local innervate = buffsmith()
-    if innervate and innervate.OnChange then
+    if innervate and innervate.OnChange and not self.watching then
+        self.watching = true
         innervate:OnChange(function()
             if MarkWindow:IsShown() and not MarkWindow.test and not inCombat() then
                 MarkWindow:Refresh()
@@ -522,9 +527,16 @@ function MarkWindow:StartTimeout()
     end
 end
 
+-- An open reminder keeps its look, ticks and all; the next one opens in the
+-- new theme.  Its cards are secure, so nothing changes in combat either.
+ns.HammerCore.Skin.Own({ owner = MarkWindow, fields = { "window", "parts", "picker" }, fresh = { "cards" },
+    shown = function() return MarkWindow:IsShown() end,
+    busy = function() return inCombat() or MarkWindow:IsShown() end })
+
 -- Opens for a new reminder; returns whether it showed.
 function MarkWindow:Open(quip)
     if inCombat() or not (ns.isEligibleGroup and ns.isEligibleGroup()) then return false end
+    ns.HammerCore.Skin.CatchUp(self)
     self:Create()
     self.test, self.interrupted, self.quip = false, false, quip
     self.innervateChosen, self.timedOut = false, false
@@ -541,6 +553,7 @@ function MarkWindow:Reopen()
     if not self.interrupted or inCombat() then return false end
     self.interrupted = false
     if not (ns.isEligibleGroup and ns.isEligibleGroup()) then return false end
+    ns.HammerCore.Skin.CatchUp(self)
     self:Create()
     self:Refresh()
     if self:AllClicked() and not self:AwaitingInnervate() then return false end
@@ -551,6 +564,7 @@ end
 
 function MarkWindow:Test(quip)
     if inCombat() then return false end
+    ns.HammerCore.Skin.CatchUp(self)
     self:Create()
     self.test, self.interrupted, self.quip = true, false, quip
     self.innervateChosen, self.testInnervate, self.timedOut = false, nil, false
@@ -570,7 +584,7 @@ function MarkWindow:Close()
     if not self.window or inCombat() then return end
     if not self.window:IsShown() then self.interrupted = false; return end
     self.closing, self.interrupted = true, false
-    if picker then picker:Hide() end
+    if MarkWindow.picker then MarkWindow.picker:Hide() end
     self.window:Hide()
 end
 

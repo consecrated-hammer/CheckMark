@@ -149,6 +149,10 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.8.0", date = "2026-12-30", items = {
+        { title = "Top marks for presentation", text = "CheckMark's settings come in twelve themes, from leafy Ivy to gnomish Cog. Pick one from Theme at the bottom of the window. The marking window dresses to match.", kind = "new" },
+        { title = "Home colours", text = "Your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.", client = "forever", kind = "new" },
+    } },
     { version = "1.7.0", date = "2026-12-28", items = {
         { title = "Word gets around", text = "When someone in your group or guild has a newer CheckMark, you get one chat line about it per login. Prefer blissful ignorance? Turn it off under Visibility > Updates.", kind = "new", page = "Visibility" },
         { title = "Meet the family", text = "Everything else from the same forge, on one page. Point at a card to flip it over, click it for the CurseForge link.", kind = "new", page = "More addons" },
@@ -262,6 +266,8 @@ HC:Init({
         if ns.db.preview_window_open then ns.Preview:Show() end
     end,
     onSettingsHidden = function() ns.Preview:Hide() end,
+    -- Painted window themes; the player picks in the settings footer.
+    skins = { default = "ivy" },
     whatsNew = WHATS_NEW,
     about = {
         note = "CHECKMARKER'S NOTE",

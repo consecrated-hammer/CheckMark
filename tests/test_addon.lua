@@ -145,7 +145,7 @@ end
 
 -- Every page also builds under HammerCore's Classic theme.
 for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
-    local ns = loadAddon(toc, { hammerCore = { theme = "classic" } })
+    local ns = loadAddon(toc, { hammerCore = { theme = "classic", skin = "plain" } })
     local HC = ns.HammerCore
     -- Classic is switched off for players until it is reworked; keep it building.
     HC.Theme.registry.classic.available = true
@@ -329,6 +329,43 @@ for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
     equal(HC.UpdateReminders.status, "on: stable releases only", toc .. ": stable builds use update reminders")
     HC.UpdateReminders:SetEnabled(false)
     equal(HC.UpdateReminders.status, "off", toc .. ": update reminders can be turned off")
+end
+
+-- Changing the theme rebuilds the settings and the preview with nothing lost, and
+-- changing back returns the first ones.
+for _, toc in ipairs({ "CheckMark.toc", "CheckMark_Camelot.toc" }) do
+    local ns = loadAddon(toc, { hammerCore = { skin = "ivy" } })
+    local HC = ns.HammerCore
+    local function everyPage(label)
+        for _, spec in ipairs(HC.Settings.order) do
+            HC.Settings:Show(spec.name)
+            for _, tab in ipairs(HC.Settings.pages[spec.name].tabs or {}) do HC.Settings:Show(spec.name, tab) end
+        end
+        local failures = {}
+        for name, err in pairs(HC.Settings.errors) do failures[#failures + 1] = name .. ": " .. err end
+        equal(table.concat(failures, "; "), "", toc .. ": every page builds in " .. label)
+    end
+    HC.Settings:Show()
+    everyPage("ivy")
+    ns.Preview:Show()
+    local settings, first = HC.Settings.window, ns.Preview.window
+    equal(first:IsShown(), true, toc .. ": the preview is open")
+    equal(first.hcSkin ~= nil, true, toc .. ": and painted")
+    local before = { ["ns.RefreshRegularsSearch"] = ns.RefreshRegularsSearch }
+    equal(HC.Skin.Choose("forge"), true, toc .. ": the theme changes")
+    everyPage("forge")
+    equal(HC.Settings.window ~= settings, true, toc .. ": settings are rebuilt")
+    equal(ns.Preview.window ~= first, true, toc .. ": and the preview")
+    equal(ns.Preview.window:IsShown() and not first:IsShown(), true, toc .. ": which stays open")
+    equal(ns.RefreshRegularsSearch ~= nil and ns.RefreshRegularsSearch ~= before["ns.RefreshRegularsSearch"], true, toc .. ": the new page owns ns.RefreshRegularsSearch")
+    HC.Skin.Choose("ivy")
+    equal(ns.Preview.window, first, toc .. ": changing back returns the first the preview")
+    equal(first:IsShown(), true, toc .. ": still open")
+    equal(ns.RefreshRegularsSearch, before["ns.RefreshRegularsSearch"], toc .. ": and the first page takes ns.RefreshRegularsSearch back")
+    for _, key in ipairs(HC.Skin.ORDER) do
+        equal(HC.Skin.Choose(key), true, toc .. ": " .. key)
+        everyPage(key)
+    end
 end
 
 io.write("addon tests passed\n")

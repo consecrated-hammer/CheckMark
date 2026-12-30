@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Top marks for presentation.** CheckMark's settings come in twelve themes: Ivy, Moonwell, Stable, Forge, Crypt, Tusk, Castle, Cog, Voodoo, Totem, Zephyr, and Plain for the minimalists. Switch whenever you like from **Theme** at the bottom of the window. The marking window dresses to match.
+- **Home colours.** On WoW Forever, your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.
+- **Signs of life.** Candles flicker, coals spark and leaves sway a little. **Theme effects** on Visibility calms them down.
+
 ## [1.7.0] - 2026-12-28
 
 - **Word gets around.** When someone in your group or guild has a newer CheckMark, you get one chat line about it per login. Prefer blissful ignorance? Turn off Visibility > Updates > Update reminders.

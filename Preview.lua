@@ -51,7 +51,7 @@ function Preview:Create()
     bar:SetPoint("TOPLEFT", 1, -1)
     bar:SetPoint("TOPRIGHT", -1, -1)
     bar:SetHeight(WINDOW_HEADER)
-    T.Fill(bar:CreateTexture(nil, "BACKGROUND"), "header"):SetAllPoints()
+    T.Header(bar)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
     local dock = HC.Settings:PreviewDock(win, {
@@ -177,6 +177,12 @@ function Preview:Hide()
     local HC = ns.HammerCore
     if HC and HC.Settings and HC.Settings.RefreshHeaderAction then HC.Settings:RefreshHeaderAction() end
 end
+
+-- Changing the theme rebuilds the preview in the new one.
+ns.HammerCore.Skin.Own({ owner = Preview, fields = { "window", "dock", "parts" },
+    shown = function() return Preview:IsShown() end,
+    hide = function() Preview:Hide() end,
+    show = function() Preview:Show() end })
 
 function Preview:Toggle()
     if self:IsShown() then self:Hide() else self:Show() end

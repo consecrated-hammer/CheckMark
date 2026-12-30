@@ -207,6 +207,30 @@ do
     equal(ns.db.remind_screen, true, "the update only happens once")
 end
 
+-- Changing the theme leaves an open reminder alone; the next one is rebuilt.
+do
+    local ns, core = loadAddon("CheckMark.toc", { hammerCore = { skin = "ivy" } })
+    local W, HC = ns.MarkWindow, ns.HammerCore
+    core.scripts.OnEvent(core, "PLAYER_ENTERING_WORLD"); flush()
+    party.party1 = { name = "Thornwyn", realm = "Realm" }
+    core.scripts.OnEvent(core, "GROUP_ROSTER_UPDATE"); flush()
+    local first, card = W.window, W.cards[2]
+    equal(W:IsShown(), true, "the reminder is open")
+    HC.Skin.Choose("forge")
+    equal(W.window == first and W.cards[2] == card, true, "an open reminder keeps its look")
+    equal(W:IsShown(), true, "and stays open")
+    W:Close()
+    equal(W:Open(), true, "the next one opens")
+    equal(W.window ~= first and W.cards[2] ~= card, true, "in the new theme")
+    equal(W.cards[2]:GetAttribute("marker1"), card:GetAttribute("marker1"), "with the same marks")
+    W:Close()
+    HC.Skin.Choose("ivy")
+    W:Open()
+    equal(W.window == first and W.cards[2] == card, true, "and back again")
+    W:Close()
+    party.party1 = nil
+end
+
 -- Timing and the window ---------------------------------------------------------------
 
 do
