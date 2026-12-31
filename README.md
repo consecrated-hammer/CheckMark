@@ -43,6 +43,7 @@ In a party, `/checkmark toggle` or **Show grid** on the minimap menu shows the g
 - **Reminder:** When and how has triggers, timing, chat, on-screen text, sound and Test reminder. Enable **Pinned members only** to skip random additions; a learned preference alone does not qualify. Marking window has its size, closing options and a test.
 - **Sounds:** marker sounds, selected pool and playback mode, with Find missing sounds and Test sound always available.
 - **Visibility:** grid show rules, then shared minimap, update and settings-window choices.
+- **Theme:** at the bottom of the settings window. It has twelve looks to choose from, or **Random**. On WoW Forever it starts matched to your race.
 - **Profiles:** World, Delve and Dungeon, automatic switching, and profile management.
 
 Drag the live preview near an edge of settings to snap it alongside. Drag away to detach it; **Snap preview to settings** on Visibility controls this.
